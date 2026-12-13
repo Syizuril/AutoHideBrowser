@@ -97,6 +97,7 @@ private:
     bool IsTargetBrowserProcess(DWORD pid);
 
     int GetEffectiveCornerTrimPx(const ManagedWindowState* st) const;
+    int GetEffectiveTopCornerTrimPx(const ManagedWindowState* st) const;
     int GetEffectiveTopPx(const ManagedWindowState* st) const;
     int GetEffectiveLeftPx(const ManagedWindowState* st) const;
     int GetEffectiveRightBleedPx(const ManagedWindowState* st) const;

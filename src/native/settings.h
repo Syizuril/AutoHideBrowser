@@ -8,6 +8,7 @@ struct AppSettings {
     bool autoHideLeft;
     bool hideEdgeBorders;
     bool hideRoundedCorners;
+    bool hideTopRoundedCorners;
     bool smoothAnimation;
     bool autoDetectChromeSize;
     int animationDurationMs;

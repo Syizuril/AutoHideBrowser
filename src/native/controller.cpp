@@ -760,7 +760,11 @@ int AutoHideController::GetEffectiveCornerTrimPx(const ManagedWindowState* st) c
         return _settings->roundedCornerTrimPx;
     }
     UINT dpi = SafeGetDpiForWindow(st->hwnd);
-    return (int)lround(9.0 * dpi / 96.0);
+    return (int)lround(3.5 * dpi / 96.0);
+}
+
+int AutoHideController::GetEffectiveTopCornerTrimPx(const ManagedWindowState* st) const {
+    return _settings->hideTopRoundedCorners ? GetEffectiveCornerTrimPx(st) : 0;
 }
 
 int AutoHideController::GetEffectiveTopPx(const ManagedWindowState* st) const {
@@ -780,32 +784,38 @@ int AutoHideController::GetEffectiveTopPx(const ManagedWindowState* st) const {
         baseTop = (int)lround(44.0 * dpi / 96.0);
     }
 
-    return baseTop + GetEffectiveCornerTrimPx(st);
+    return baseTop + GetEffectiveTopCornerTrimPx(st);
 }
 
 int AutoHideController::GetEffectiveLeftPx(const ManagedWindowState* st) const {
     if (!_settings->autoHideLeft) {
         return 0;
     }
+
+    int baseLeft = 0;
     if (!_settings->autoDetectChromeSize && _settings->manualLeftOffsetPx > 0) {
-        return _settings->manualLeftOffsetPx;
+        baseLeft = _settings->manualLeftOffsetPx;
+    } else if (st->lastDetectedLeftPx > 0) {
+        baseLeft = st->lastDetectedLeftPx;
+    } else {
+        baseLeft = _settings->manualLeftOffsetPx;
     }
-    if (st->lastDetectedLeftPx > 0) {
-        return st->lastDetectedLeftPx;
-    }
-    return _settings->manualLeftOffsetPx;
+
+    return baseLeft > 0 ? (baseLeft + GetEffectiveCornerTrimPx(st)) : 0;
 }
 
 int AutoHideController::GetEffectiveRightBleedPx(const ManagedWindowState* st) const {
+    int baseRight = 0;
     if (!_settings->hideEdgeBorders) {
-        return 0;
+        baseRight = 0;
+    } else if (!_settings->autoDetectChromeSize) {
+        baseRight = _settings->minRightBorderBleedPx;
+    } else {
+        baseRight = st->lastDetectedRightPx > _settings->minRightBorderBleedPx
+                        ? st->lastDetectedRightPx
+                        : _settings->minRightBorderBleedPx;
     }
-    if (!_settings->autoDetectChromeSize) {
-        return _settings->minRightBorderBleedPx;
-    }
-    return st->lastDetectedRightPx > _settings->minRightBorderBleedPx
-               ? st->lastDetectedRightPx
-               : _settings->minRightBorderBleedPx;
+    return baseRight + GetEffectiveCornerTrimPx(st);
 }
 
 int AutoHideController::GetEffectiveBottomBleedPx(const ManagedWindowState* st) const {

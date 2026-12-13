@@ -21,6 +21,7 @@ enum {
     IDM_LEFT,
     IDM_BORDERS,
     IDM_CORNERS,
+    IDM_TOP_CORNERS,
     IDM_SMOOTH,
     IDM_REDETECT,
     IDM_SETTINGS,
@@ -261,6 +262,7 @@ static void ShowTrayMenu(HWND hwnd) {
     addToggle(IDM_LEFT, L"Auto-Hide Left Bar (Vertical Tabs)", g_settings.autoHideLeft);
     addToggle(IDM_BORDERS, L"Hide Right && Bottom Edge Borders", g_settings.hideEdgeBorders);
     addToggle(IDM_CORNERS, L"Hide Rounded Corners", g_settings.hideRoundedCorners);
+    addToggle(IDM_TOP_CORNERS, L"Trim Top Rounded Corners", g_settings.hideTopRoundedCorners);
     addToggle(IDM_SMOOTH, L"Smooth Slide Animation", g_settings.smoothAnimation);
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, IDM_REDETECT, L"Re-detect Bar Sizes");
@@ -378,6 +380,12 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                     return 0;
                 case IDM_CORNERS:
                     g_settings.hideRoundedCorners = !g_settings.hideRoundedCorners;
+                    SaveSettings(&g_settings);
+                    if (g_controller) g_controller->OnSettingsChanged();
+                    RunTickAndSyncTimer();
+                    return 0;
+                case IDM_TOP_CORNERS:
+                    g_settings.hideTopRoundedCorners = !g_settings.hideTopRoundedCorners;
                     SaveSettings(&g_settings);
                     if (g_controller) g_controller->OnSettingsChanged();
                     RunTickAndSyncTimer();

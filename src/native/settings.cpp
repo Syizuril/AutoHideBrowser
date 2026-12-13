@@ -36,6 +36,7 @@ void InitDefaultSettings(AppSettings* s) {
     s->autoHideLeft = true;
     s->hideEdgeBorders = true;
     s->hideRoundedCorners = true;
+    s->hideTopRoundedCorners = true;
     s->smoothAnimation = true;
     s->autoDetectChromeSize = true;
     s->animationDurationMs = 140;
@@ -99,6 +100,7 @@ void LoadSettings(AppSettings* s) {
     s->autoHideLeft = GetPrivateProfileIntW(L"Settings", L"AutoHideLeft", 1, path) != 0;
     s->hideEdgeBorders = GetPrivateProfileIntW(L"Settings", L"HideEdgeBorders", 1, path) != 0;
     s->hideRoundedCorners = GetPrivateProfileIntW(L"Settings", L"HideRoundedCorners", 1, path) != 0;
+    s->hideTopRoundedCorners = GetPrivateProfileIntW(L"Settings", L"HideTopRoundedCorners", 1, path) != 0;
     s->smoothAnimation = GetPrivateProfileIntW(L"Settings", L"SmoothAnimation", 1, path) != 0;
     s->autoDetectChromeSize = GetPrivateProfileIntW(L"Settings", L"AutoDetectChromeSize", 1, path) != 0;
 
@@ -133,6 +135,7 @@ void SaveSettings(const AppSettings* s) {
     WriteIntIni(path, L"AutoHideLeft", copy.autoHideLeft ? 1 : 0);
     WriteIntIni(path, L"HideEdgeBorders", copy.hideEdgeBorders ? 1 : 0);
     WriteIntIni(path, L"HideRoundedCorners", copy.hideRoundedCorners ? 1 : 0);
+    WriteIntIni(path, L"HideTopRoundedCorners", copy.hideTopRoundedCorners ? 1 : 0);
     WriteIntIni(path, L"SmoothAnimation", copy.smoothAnimation ? 1 : 0);
     WriteIntIni(path, L"AutoDetectChromeSize", copy.autoDetectChromeSize ? 1 : 0);
 

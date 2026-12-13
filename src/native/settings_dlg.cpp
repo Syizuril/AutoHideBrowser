@@ -8,6 +8,7 @@ enum {
     IDC_CHK_LEFT,
     IDC_CHK_BORDERS,
     IDC_CHK_CORNERS,
+    IDC_CHK_TOP_CORNERS,
     IDC_CHK_SMOOTH,
     IDC_CHK_AUTODETECT,
     IDC_EDIT_ANIM_MS,
@@ -123,6 +124,7 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                 updated.autoHideLeft = IsDlgButtonChecked(hwnd, IDC_CHK_LEFT) == BST_CHECKED;
                 updated.hideEdgeBorders = IsDlgButtonChecked(hwnd, IDC_CHK_BORDERS) == BST_CHECKED;
                 updated.hideRoundedCorners = IsDlgButtonChecked(hwnd, IDC_CHK_CORNERS) == BST_CHECKED;
+                updated.hideTopRoundedCorners = IsDlgButtonChecked(hwnd, IDC_CHK_TOP_CORNERS) == BST_CHECKED;
                 updated.smoothAnimation = IsDlgButtonChecked(hwnd, IDC_CHK_SMOOTH) == BST_CHECKED;
                 updated.autoDetectChromeSize = IsDlgButtonChecked(hwnd, IDC_CHK_AUTODETECT) == BST_CHECKED;
 
@@ -209,7 +211,7 @@ void ShowSettingsDialog(
 
     UINT dpi = GetSystemDpiSafe();
     int clientW = ScaleDpi(470, dpi);
-    int clientH = ScaleDpi(640, dpi);
+    int clientH = ScaleDpi(664, dpi);
 
     DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
     RECT winRect = {0, 0, clientW, clientH};
@@ -268,6 +270,7 @@ void ShowSettingsDialog(
     AddCheck(g_settingsHwnd, hInst, g_dlg.font, IDC_CHK_LEFT, L"Auto-Hide Left Bar (Vertical Tabs)", settings->autoHideLeft, pad, y, fullW, chkH); y += chkStep;
     AddCheck(g_settingsHwnd, hInst, g_dlg.font, IDC_CHK_BORDERS, L"Hide Right && Bottom Edge Borders", settings->hideEdgeBorders, pad, y, fullW, chkH); y += chkStep;
     AddCheck(g_settingsHwnd, hInst, g_dlg.font, IDC_CHK_CORNERS, L"Hide Rounded Corners (Edge Viewport && DWM)", settings->hideRoundedCorners, pad, y, fullW, chkH); y += chkStep;
+    AddCheck(g_settingsHwnd, hInst, g_dlg.font, IDC_CHK_TOP_CORNERS, L"Trim Top Rounded Corners (uncheck for 0px top crop)", settings->hideTopRoundedCorners, pad, y, fullW, chkH); y += chkStep;
     AddCheck(g_settingsHwnd, hInst, g_dlg.font, IDC_CHK_SMOOTH, L"Smooth Slide Animation", settings->smoothAnimation, pad, y, fullW, chkH); y += chkStep;
     AddCheck(g_settingsHwnd, hInst, g_dlg.font, IDC_CHK_AUTODETECT, L"Auto-Detect Bar Size via UI Automation", settings->autoDetectChromeSize, pad, y, fullW, chkH); y += chkStep + ScaleDpi(6, dpi);
 

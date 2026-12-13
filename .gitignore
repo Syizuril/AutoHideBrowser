@@ -1,0 +1,18 @@
+# .NET build artifacts (legacy C# archive)
+src/AutoHideBrowser/bin/
+src/AutoHideBrowser/obj/
+
+# Native build intermediates & debug symbols
+*.pdb
+*.obj
+*.o
+*.user
+*.suo
+.vs/
+
+# OS junk
+Thumbs.db
+desktop.ini
+
+# Keep the compiled standalone executable tracked
+!app/AutoHideBrowser.exe

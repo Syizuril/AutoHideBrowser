@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AutoHide Scrollbar</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      width: 240px;
+      margin: 0;
+      padding: 14px;
+      font-size: 13px;
+    }
+    h1 {
+      font-size: 14px;
+      margin: 0 0 10px 0;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+    }
+    .row:last-of-type {
+      border-bottom: none;
+    }
+    .host {
+      font-size: 11px;
+      opacity: 0.72;
+      margin-top: 8px;
+      word-break: break-all;
+    }
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>AutoHide Scrollbar</h1>
+  <div class="row">
+    <label for="chkGlobal">Enable globally</label>
+    <input type="checkbox" id="chkGlobal">
+  </div>
+  <div class="row">
+    <label for="chkSite">Enable on this site</label>
+    <input type="checkbox" id="chkSite">
+  </div>
+  <div class="host" id="hostLabel"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

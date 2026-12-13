@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "AutoHide Scrollbar",
+  "version": "1.0.0",
+  "description": "Auto-hide page and container scrollbars until you scroll or hover near the scrollbar edge.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AutoHide Scrollbar"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "css": ["content.css"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}

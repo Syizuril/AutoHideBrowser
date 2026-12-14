@@ -1,0 +1,72 @@
+name: Build and Verify
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSYS2 MinGW64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-binutils
+
+      - name: Compile native AutoHideBrowser.exe
+        shell: msys2 {0}
+        run: |
+          mkdir -p app
+          g++ -std=c++17 -Os -s -Wall -Wextra -Werror \
+            -fno-exceptions -fno-rtti \
+            -ffunction-sections -fdata-sections -Wl,--gc-sections \
+            -static-libgcc -mwindows -municode \
+            -DUNICODE -D_UNICODE -D_WIN32_WINNT=0x0A00 \
+            src/native/main.cpp \
+            src/native/controller.cpp \
+            src/native/uia_helper.cpp \
+            src/native/settings.cpp \
+            src/native/settings_dlg.cpp \
+            -o app/AutoHideBrowser.exe \
+            -luser32 -lgdi32 -lshell32 -ldwmapi -lole32 -loleaut32 -luuid -ladvapi32 -lcomctl32
+
+      - name: Verify zero MinGW runtime DLL dependencies
+        shell: msys2 {0}
+        run: |
+          ls -lh app/AutoHideBrowser.exe
+          imports=$(objdump -p app/AutoHideBrowser.exe | grep "DLL Name:" | awk '{print $3}')
+          echo "$imports"
+          if echo "$imports" | grep -Eqi "libgcc|libstdc\+\+|libwinpthread"; then
+            echo "ERROR: Unexpected MinGW runtime DLL dependency detected!"
+            exit 1
+          fi
+
+      - name: Validate Edge scrollbar extension
+        run: |
+          $manifest = Get-Content -Raw edge-scrollbar-extension/manifest.json | ConvertFrom-Json
+          if ($manifest.manifest_version -ne 3) {
+            throw "Expected Manifest V3"
+          }
+          Write-Host "Validated $($manifest.name) v$($manifest.version) (MV$($manifest.manifest_version))"
+          node --check edge-scrollbar-extension/content.js
+          node --check edge-scrollbar-extension/popup.js
+
+      - name: Upload built executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoHideBrowser-win64
+          path: app/AutoHideBrowser.exe

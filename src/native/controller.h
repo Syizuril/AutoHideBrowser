@@ -26,6 +26,8 @@ struct ManagedWindowState {
     bool hasTaskbarLeaveTime;
     ULONGLONG taskbarLeaveMs;
     bool userManuallyResized;
+    bool inFullscreen;
+    ULONGLONG fullscreenExitedMs;
     RECT lastAppliedRect;
     bool hasAppliedGeometry;
     int frameLeft;
@@ -59,6 +61,7 @@ public:
 
     bool NeedsFastTimer() const { return _needsFastTimer; }
     bool IsTargetActive() const { return _isTargetActive; }
+    bool IsInFullscreenWatch() const { return _isInFullscreenWatch; }
 
     bool GetLiveDetectedTop(int* outVal) const;
     bool GetLiveDetectedLeft(int* outVal) const;
@@ -89,6 +92,7 @@ private:
     bool _wasMouseDown;
     bool _needsFastTimer;
     bool _isTargetActive;
+    bool _isInFullscreenWatch;
 
     ManagedWindowState* FindWindowState(HWND hwnd);
     const ManagedWindowState* FindWindowStateConst(HWND hwnd) const;
@@ -98,6 +102,7 @@ private:
 
     int GetEffectiveCornerTrimPx(const ManagedWindowState* st) const;
     int GetEffectiveTopCornerTrimPx(const ManagedWindowState* st) const;
+    int GetEffectiveLeftCornerTrimPx(const ManagedWindowState* st) const;
     int GetEffectiveTopPx(const ManagedWindowState* st) const;
     int GetEffectiveLeftPx(const ManagedWindowState* st) const;
     int GetEffectiveRightBleedPx(const ManagedWindowState* st) const;

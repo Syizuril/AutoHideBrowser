@@ -186,6 +186,8 @@ static void UpdateTickTimer() {
             desiredMs = 16;
         } else if (g_controller->IsTargetActive()) {
             desiredMs = 33;
+        } else if (g_controller->IsInFullscreenWatch()) {
+            desiredMs = 200;
         }
     }
 

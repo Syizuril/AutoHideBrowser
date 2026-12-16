@@ -195,7 +195,8 @@ AutoHideController::AutoHideController(AppSettings* settings)
       _focusHwnd(nullptr),
       _wasMouseDown(false),
       _needsFastTimer(false),
-      _isTargetActive(false) {
+      _isTargetActive(false),
+      _isInFullscreenWatch(false) {
     ZeroMemory(_windows, sizeof(_windows));
     ZeroMemory(_pidCache, sizeof(_pidCache));
     ZeroMemory(&_focusState, sizeof(_focusState));
@@ -338,6 +339,7 @@ void AutoHideController::RestoreAllWindows() {
     ZeroMemory(&_focusState, sizeof(_focusState));
     _needsFastTimer = false;
     _isTargetActive = false;
+    _isInFullscreenWatch = false;
 }
 
 void AutoHideController::PruneClosedWindows() {
@@ -441,6 +443,7 @@ ManagedWindowState* AutoHideController::AdoptWindow(HWND hwnd, DWORD pid) {
 
 void AutoHideController::Tick() {
     PruneClosedWindows();
+    _isInFullscreenWatch = false;
 
     if (!_settings->enabled) {
         _needsFastTimer = false;
@@ -486,17 +489,35 @@ void AutoHideController::Tick() {
         if (isFullscreen) {
             if (ManagedWindowState* fs = FindWindowState(fgHwnd)) {
                 ClearRegionIfNeeded(fs);
-                fs->inUse = false;
+                fs->inFullscreen = true;
+                fs->hasAppliedGeometry = false;
             }
             _wasMouseDown = false;
             _needsFastTimer = false;
             _isTargetActive = false;
+            _isInFullscreenWatch = true;
             return;
         }
 
         activeState = FindWindowState(fgHwnd);
         if (activeState) {
-            if (activeState->userManuallyResized) {
+            if (activeState->inFullscreen) {
+                activeState->inFullscreen = false;
+                activeState->userManuallyResized = false;
+                activeState->hasAppliedGeometry = false;
+                activeState->dwmMarginsCaptured = false;
+                activeState->fullscreenExitedMs = nowMs;
+                activeState->adoptedMs = nowMs;
+                activeState->lastSetWindowPosMs = nowMs;
+                if (IsZoomed(fgHwnd)) {
+                    activeState->wasMaximized = true;
+                    ShowWindow(fgHwnd, SW_RESTORE);
+                }
+                InitializeEstimatedDwmMargins(activeState, SafeGetDpiForWindow(fgHwnd));
+                if (_settings->hideRoundedCorners) {
+                    TrySetCornerPreference(fgHwnd, DWMWCP_DONOTROUND);
+                }
+            } else if (activeState->userManuallyResized) {
                 if (IsZoomed(fgHwnd)) {
                     activeState->userManuallyResized = false;
                     activeState->wasMaximized = true;
@@ -764,7 +785,25 @@ int AutoHideController::GetEffectiveCornerTrimPx(const ManagedWindowState* st) c
 }
 
 int AutoHideController::GetEffectiveTopCornerTrimPx(const ManagedWindowState* st) const {
-    return _settings->hideTopRoundedCorners ? GetEffectiveCornerTrimPx(st) : 0;
+    if (!_settings->hideRoundedCorners || !_settings->hideTopRoundedCorners) {
+        return 0;
+    }
+    if (_settings->roundedCornerTrimPx > 0) {
+        return _settings->roundedCornerTrimPx;
+    }
+    UINT dpi = SafeGetDpiForWindow(st->hwnd);
+    return (int)lround(4.0 * dpi / 96.0);
+}
+
+int AutoHideController::GetEffectiveLeftCornerTrimPx(const ManagedWindowState* st) const {
+    if (!_settings->hideRoundedCorners) {
+        return 0;
+    }
+    if (_settings->roundedCornerTrimPx > 0) {
+        return _settings->roundedCornerTrimPx;
+    }
+    UINT dpi = SafeGetDpiForWindow(st->hwnd);
+    return (int)lround(6.0 * dpi / 96.0);
 }
 
 int AutoHideController::GetEffectiveTopPx(const ManagedWindowState* st) const {
@@ -801,7 +840,7 @@ int AutoHideController::GetEffectiveLeftPx(const ManagedWindowState* st) const {
         baseLeft = _settings->manualLeftOffsetPx;
     }
 
-    return baseLeft > 0 ? (baseLeft + GetEffectiveCornerTrimPx(st)) : 0;
+    return baseLeft > 0 ? (baseLeft + GetEffectiveLeftCornerTrimPx(st)) : 0;
 }
 
 int AutoHideController::GetEffectiveRightBleedPx(const ManagedWindowState* st) const {
@@ -874,7 +913,15 @@ void AutoHideController::ApplyWindowGeometry(
 
     RECT targetRect = {winX, winY, winX + winW, winY + winH};
 
-    if (!st->hasAppliedGeometry || !RoughlyEquals(targetRect, st->lastAppliedRect, 0)) {
+    bool needPosUpdate = !st->hasAppliedGeometry || !RoughlyEquals(targetRect, st->lastAppliedRect, 0);
+    if (!needPosUpdate && st->fullscreenExitedMs != 0 && (GetTickCount64() - st->fullscreenExitedMs) < 600ULL) {
+        RECT actualRect = {};
+        if (GetWindowRect(st->hwnd, &actualRect) && !RoughlyEquals(actualRect, targetRect, 0)) {
+            needPosUpdate = true;
+        }
+    }
+
+    if (needPosUpdate) {
         SetWindowPos(
             st->hwnd,
             nullptr,
@@ -917,6 +964,10 @@ void AutoHideController::RestoreWindow(ManagedWindowState* st) {
 
     ClearRegionIfNeeded(st);
     TrySetCornerPreference(st->hwnd, DWMWCP_DEFAULT);
+
+    if (st->inFullscreen) {
+        return;
+    }
 
     if (st->wasMaximized) {
         MONITORINFO monInfo = {};
